@@ -1,4 +1,5 @@
 from .p04 import *  # noqa: F401,F403
+from .anim_util import puff_end_hide_frame
 
 def build_puffs():
     n = 74
@@ -213,7 +214,9 @@ def animate():
         # hide outside life
         ob.scale = (0.0001, 0.0001, 0.0001)
         ob.keyframe_insert("scale", frame=max(1, f0 - 1))
-        ob.keyframe_insert("scale", frame=min(FRAMES, f1 + 2))
+        hide_f = puff_end_hide_frame(f1, FRAMES)
+        if hide_f is not None:
+            ob.keyframe_insert("scale", frame=hide_f)
 
     # --- light change: day -> night ---
     A = F_OFF_A
