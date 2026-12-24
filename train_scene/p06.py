@@ -97,16 +97,27 @@ def setup_render():
             gl.quality = 'HIGH'
         except Exception:
             pass
-        for k, v in [('threshold', 1.35), ('size', 6), ('mix', -0.55), ('strength', 0.5), ('saturation', 0.9)]:
+        # Glare tuning. Blender 4.4 moved these onto capitalized input sockets
+        # ('Mix' became 'Strength'); older versions use node RNA properties.
+        # Try the new sockets first, then fall back to the old properties with
+        # the original values. 'Size' has no 1:1 mapping (old: integer kernel
+        # size, new: 0..1 relative to the image), so it stays at the node
+        # default on 4.4+ and needs a render pass to re-tune.
+        for sock, sock_v, prop, prop_v in [
+                ('Threshold', 1.35, 'threshold', 1.35),
+                ('Strength', 0.5, 'mix', -0.55),
+                ('Saturation', 0.9, None, None),
+                ('Size', None, 'size', 6)]:
             done = False
-            try:
-                setattr(gl, k, v)
-                done = True
-            except Exception:
-                pass
-            if not done:
+            if sock_v is not None:
                 try:
-                    gl.inputs[k].default_value = v
+                    gl.inputs[sock].default_value = sock_v
+                    done = True
+                except Exception:
+                    pass
+            if not done and prop is not None:
+                try:
+                    setattr(gl, prop, prop_v)
                 except Exception:
                     pass
         nt.links.new(rl.outputs['Image'], gl.inputs['Image'])
